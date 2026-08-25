@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 type Col = "todo" | "doing" | "done";
 type Priority = "low" | "normal" | "high";
-type Card = { id: string; title: string; col: Col; priority: Priority; note: string };
+type Card = { id: string; title: string; col: Col; priority: Priority; note: string; tags: string[] };
 
 const columns: { id: Col; label: string }[] = [
   { id: "todo", label: "Ready" },
@@ -13,12 +13,20 @@ const columns: { id: Col; label: string }[] = [
 const priorityOrder: Priority[] = ["low", "normal", "high"];
 
 const seed: Card[] = [
-  { id: "1", title: "Write the first scene", col: "todo", priority: "high", note: "" },
-  { id: "2", title: "Tighten the hero type", col: "doing", priority: "normal", note: "Second pass on kerning." },
-  { id: "3", title: "Ship the preview", col: "done", priority: "low", note: "" },
+  { id: "1", title: "Write the first scene", col: "todo", priority: "high", note: "", tags: ["draft", "act-one"] },
+  { id: "2", title: "Tighten the hero type", col: "doing", priority: "normal", note: "Second pass on kerning.", tags: ["type"] },
+  { id: "3", title: "Ship the preview", col: "done", priority: "low", note: "", tags: [] },
 ];
 
 const STORAGE_KEY = "studio-board-v1";
+
+function normalizeTags(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((item): item is string => typeof item === "string")
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
 
 function loadCards(): Card[] {
   try {
@@ -26,18 +34,26 @@ function loadCards(): Card[] {
     if (!raw) return seed;
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return seed;
-    return parsed.filter(
-      (card): card is Card =>
-        card != null &&
-        typeof card.id === "string" &&
-        typeof card.title === "string" &&
-        typeof card.note === "string" &&
-        columns.some((column) => column.id === card.col) &&
-        priorityOrder.includes(card.priority),
-    );
+    return parsed
+      .filter(
+        (card): card is Card =>
+          card != null &&
+          typeof card.id === "string" &&
+          typeof card.title === "string" &&
+          typeof card.note === "string" &&
+          columns.some((column) => column.id === card.col) &&
+          priorityOrder.includes(card.priority),
+      )
+      .map((card) => ({ ...card, tags: normalizeTags(card.tags) }));
   } catch {
     return seed;
   }
+}
+
+function tagHue(tag: string): string {
+  let hash = 0;
+  for (let i = 0; i < tag.length; i += 1) hash = (hash * 31 + tag.charCodeAt(i)) >>> 0;
+  return "hue-" + (hash % 5);
 }
 
 export default function App() {
@@ -48,6 +64,8 @@ export default function App() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftTitle, setDraftTitle] = useState("");
   const [openNoteId, setOpenNoteId] = useState<string | null>(null);
+  const [openTagId, setOpenTagId] = useState<string | null>(null);
+  const [tagDraft, setTagDraft] = useState("");
   const [dragOverCol, setDragOverCol] = useState<Col | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const cancelEditRef = useRef(false);
@@ -114,6 +132,24 @@ export default function App() {
     setCards((current) => current.map((card) => (card.id === id ? { ...card, note } : card)));
   }
 
+  function addTag(id: string, raw: string) {
+    const tag = raw.trim().replace(/,+$/, "").slice(0, 24);
+    if (!tag) return;
+    setCards((current) =>
+      current.map((card) =>
+        card.id === id && !card.tags.some((existing) => existing.toLowerCase() === tag.toLowerCase())
+          ? { ...card, tags: [...card.tags, tag] }
+          : card,
+      ),
+    );
+  }
+
+  function removeTag(id: string, tag: string) {
+    setCards((current) =>
+      current.map((card) => (card.id === id ? { ...card, tags: card.tags.filter((item) => item !== tag) } : card)),
+    );
+  }
+
   function clearDone() {
     setCards((current) => current.filter((card) => card.col !== "done"));
   }
@@ -122,7 +158,10 @@ export default function App() {
     const needle = query.trim().toLowerCase();
     if (!needle) return cards;
     return cards.filter(
-      (card) => card.title.toLowerCase().includes(needle) || card.note.toLowerCase().includes(needle),
+      (card) =>
+        card.title.toLowerCase().includes(needle) ||
+        card.note.toLowerCase().includes(needle) ||
+        card.tags.some((tag) => tag.toLowerCase().includes(needle)),
     );
   }, [cards, query]);
 
@@ -140,7 +179,7 @@ export default function App() {
           className="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search cards…"
+          placeholder="Search cards & tags…"
           aria-label="Search cards"
         />
       </header>
@@ -183,7 +222,7 @@ export default function App() {
                     const trimmed = title.trim();
                     if (!trimmed) return;
                     setCards((current) => [
-                      { id: crypto.randomUUID(), title: trimmed, col: "todo", priority: newPriority, note: "" },
+                      { id: crypto.randomUUID(), title: trimmed, col: "todo", priority: newPriority, note: "", tags: [] },
                       ...current,
                     ]);
                     setTitle("");
@@ -247,6 +286,23 @@ export default function App() {
                     )}
                   </div>
 
+                  {card.tags.length > 0 && (
+                    <div className="tags">
+                      {card.tags.map((tag) => (
+                        <span key={tag} className={"tag " + tagHue(tag)}>
+                          {tag}
+                          <button
+                            type="button"
+                            aria-label={"Remove tag " + tag}
+                            onClick={() => removeTag(card.id, tag)}
+                          >
+                            ×
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
                   <div className="row">
                     {columns
                       .filter((item) => item.id !== card.col)
@@ -259,6 +315,13 @@ export default function App() {
                     <button
                       type="button"
                       className="ghost"
+                      onClick={() => setOpenTagId(openTagId === card.id ? null : card.id)}
+                    >
+                      {openTagId === card.id ? "Close tags" : "Tag"}
+                    </button>
+                    <button
+                      type="button"
+                      className="ghost"
                       onClick={() => setOpenNoteId(openNoteId === card.id ? null : card.id)}
                     >
                       {openNoteId === card.id ? "Hide note" : "Note"}
@@ -267,6 +330,31 @@ export default function App() {
                       Delete
                     </button>
                   </div>
+
+                  {openTagId === card.id && (
+                    <form
+                      className="tag-add"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        addTag(card.id, tagDraft);
+                        setTagDraft("");
+                      }}
+                    >
+                      <input
+                        value={tagDraft}
+                        autoFocus
+                        maxLength={24}
+                        placeholder="Type a tag, press Enter…"
+                        onChange={(event) => setTagDraft(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (event.key === "Escape") {
+                            setOpenTagId(null);
+                            setTagDraft("");
+                          }
+                        }}
+                      />
+                    </form>
+                  )}
 
                   {openNoteId === card.id && (
                     <textarea

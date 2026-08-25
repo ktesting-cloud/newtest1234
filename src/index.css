@@ -64,3 +64,16 @@ textarea { border-radius: 8px; }
 .note { width: 100%; margin-top: 10px; padding: 8px; background: #12141b; border: 1px solid var(--line); border-radius: 8px; color: var(--fg); resize: vertical; }
 
 .empty { margin: 10px 2px; color: var(--muted); font-size: 13px; font-style: italic; }
+
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin: -2px 0 10px; }
+.tag { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px; font-size: 11px; letter-spacing: 0.02em; line-height: 1.5; border: 1px solid transparent; user-select: none; }
+.tag button { border: none; padding: 0; font-size: 13px; line-height: 1; color: inherit; opacity: 0.55; cursor: pointer; }
+.tag button:hover { opacity: 1; }
+.tag.hue-0 { background: rgba(91, 138, 154, 0.16); color: #a9cdd9; border-color: rgba(91, 138, 154, 0.35); }
+.tag.hue-1 { background: rgba(228, 177, 132, 0.14); color: var(--accent); border-color: rgba(228, 177, 132, 0.32); }
+.tag.hue-2 { background: rgba(217, 111, 94, 0.14); color: #e79c8d; border-color: rgba(217, 111, 94, 0.32); }
+.tag.hue-3 { background: rgba(146, 158, 111, 0.16); color: #bcc79b; border-color: rgba(146, 158, 111, 0.35); }
+.tag.hue-4 { background: rgba(150, 130, 170, 0.16); color: #c3aed6; border-color: rgba(150, 130, 170, 0.35); }
+
+.tag-add { margin-top: 10px; }
+.tag-add input { border-radius: 999px; padding: 5px 12px; background: #12141b; font-size: 13px; }
