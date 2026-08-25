@@ -1,0 +1,30 @@
+:root {
+  color-scheme: dark;
+  --bg: #0c0d11;
+  --fg: #ece7dc;
+  --muted: #9a9386;
+  --line: rgba(236, 231, 220, 0.1);
+  --accent: #e4b184;
+  --card: #15171e;
+  font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--fg); }
+a { color: inherit; }
+button, input, textarea { font: inherit; }
+#root { min-height: 100%; }
+
+
+.board { min-height: 100vh; padding: 28px; }
+.board h1 { font-size: 28px; letter-spacing: -0.04em; margin: 0 0 24px; }
+.columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 800px) { .columns { grid-template-columns: 1fr; } }
+.col { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; min-height: 420px; }
+.col h2 { margin: 0 0 12px; font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.card { background: #1d2029; border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+.card p { margin: 0 0 10px; }
+.row { display: flex; gap: 8px; }
+button, input { background: transparent; color: var(--fg); border: 1px solid var(--line); border-radius: 999px; padding: 6px 10px; }
+button { cursor: pointer; }
+input { width: 100%; margin-bottom: 10px; }
